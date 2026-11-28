@@ -80,8 +80,8 @@ StaticModel* AnimatedModel::getStaticModel() { prepare(); return this->staticMod
 Vector3 AnimatedModel::getSphereCenter() { prepare(); return anim.sphereCenter; }
 float AnimatedModel::getSphereRadius() { prepare(); return anim.sphereRadius; }
 float AnimatedModel::getDuration() { prepare(); return (float)this->anim.duration / 1000.0f; }
-const float* AnimatedModel::interpolate(uint32_t animTime) { prepare(); staticModel->prepare(); return anim.interpolate(animTime, staticModel->mesh); }
-const Vector3* AnimatedModel::interpolateNormals(uint32_t animTime) { prepare(); staticModel->prepare(); return anim.interpolateNormals(animTime, staticModel->mesh); }
+const float* AnimatedModel::interpolate(uint32_t animTime) { prepare(); staticModel->prepare(); return anim.interpolate(animTime); }
+const Vector3* AnimatedModel::interpolateNormals(uint32_t animTime) { prepare(); staticModel->prepare(); return anim.interpolateNormals(animTime); }
 std::array<Vector3, 2> AnimatedModel::interpolateBoundingBox(uint32_t animTime) { prepare(); return this->anim.interpolateBoundingBox(animTime); }
 size_t AnimatedModel::getNumAPs() { prepare(); return anim.attachPoints.size(); }
 const AttachmentPoint& AnimatedModel::getAPInfo(size_t index) { prepare(); return staticModel->getAPInfo(index); }

@@ -54,13 +54,11 @@ struct Mesh
 	DynArray<AttachmentPoint> attachPoints;
 	DynArray<float> vertices;
 	Vector3 sphereCenter; float sphereRadius;
-	DynArray<uint16_t> vertexRemapper;
 	DynArray<Material> materials;
 	DynArray<DynArray<float>> uvLists;
 	DynArray<DynArray<IndexTuple>> groupIndices;
 	DynArray<PolygonList> polyLists;
 	DynArray<uint8_t> normals;
-	DynArray<uint16_t> normalRemapper;
 
 	Vector3 aabbLow, aabbHigh;
 

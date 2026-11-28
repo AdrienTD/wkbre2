@@ -67,17 +67,14 @@ void Mesh::load(const char * filename)
 	this->sphereRadius = br.readFloat();
 
 	// Vertex remapper
-	if (version < 4) {
+	const bool hasRemapper = version < 4 || !(flags & 1);
+	std::vector<uint16_t> vertexRemapper;
+	if (hasRemapper) {
 		uint16_t nremap = br.readUint16();
 		assert(nremap == numVertices);
-		this->vertexRemapper.resize(nremap);
+		vertexRemapper.resize(nremap);
 		for (int i = 0; i < nremap; i++)
-			this->vertexRemapper[i] = br.readUint16();
-	}
-	else {
-		this->vertexRemapper.resize(numVertices);
-		for (int i = 0; i < numVertices; i++)
-			this->vertexRemapper[i] = i;
+			vertexRemapper.at(br.readUint16()) = i;
 	}
 
 	// Normals
@@ -150,17 +147,37 @@ void Mesh::load(const char * filename)
 		n = br.readUint8();
 
 	// Normal remapper
-	if (version < 4) {
+	std::vector<uint16_t> normalRemapper;
+	if (hasRemapper) {
 		uint16_t nremap = br.readUint16();
 		assert(nremap == numNormals);
 		normalRemapper.resize(nremap);
 		for (int i = 0; i < nremap; i++)
-			normalRemapper[i] = br.readUint16();
+			normalRemapper.at(br.readUint16()) = i;
 	}
-	else {
-		normalRemapper.resize(numNormals);
-		for (int i = 0; i < numNormals; i++)
-			normalRemapper[i] = i;
+
+	// Remapping
+	if(hasRemapper) {
+		DynArray<float> remappedVertices(numVertices * 3);
+		for (int i = 0; i < numVertices; ++i) {
+			for (int j = 0; j < 3; ++j) {
+				remappedVertices[vertexRemapper[i]*3+j] = vertices[i*3+j];
+			}
+		}
+		vertices = std::move(remappedVertices);
+
+		DynArray<uint8_t> remappedNormals(numNormals);
+		for (int i = 0; i < numNormals; ++i) {
+			remappedNormals[normalRemapper[i]] = normals[i];
+		}
+		normals = std::move(remappedNormals);
+
+		for (DynArray<IndexTuple> &group : groupIndices) {
+			for (IndexTuple &t : group) {
+				t.vertex = vertexRemapper[t.vertex];
+				t.normal = normalRemapper[t.normal];
+			}
+		}
 	}
 
 	// Compute bounding box

@@ -69,7 +69,7 @@ void Anim::load(const char *filename) {
 	}
 }
 
-const Vector3* Anim::interpolateNormals(uint32_t animTime, const Mesh& mesh)
+const Vector3* Anim::interpolateNormals(uint32_t animTime)
 {
 	static std::vector<Vector3> animnorms;
 	static std::pair<Anim*, uint32_t> prevcall = { nullptr, 0 };
@@ -91,12 +91,12 @@ const Vector3* Anim::interpolateNormals(uint32_t animTime, const Mesh& mesh)
 		const auto& v1 = Mesh::s_normalTable[ac.norms[frame][i]];
 		const auto& v2 = Mesh::s_normalTable[ac.norms[frame+1][i]];
 		Vector3 vi = v1 + (v2 - v1) * (float)(animtime - ac.frameTimes[frame]) / (float)(ac.frameTimes[frame + 1] - ac.frameTimes[frame]);
-		animnorms[mesh.normalRemapper[i]] = vi.normal();
+		animnorms[i] = vi.normal();
 	}
 	return animnorms.data();
 }
 
-const float* Anim::interpolate(uint32_t animTime, const Mesh& mesh)
+const float* Anim::interpolate(uint32_t animTime)
 {
 	static std::vector<float> animverts;
 	static std::pair<Anim*, uint32_t> prevcall = { nullptr, 0 };
@@ -122,8 +122,7 @@ const float* Anim::interpolate(uint32_t animTime, const Mesh& mesh)
 			float z2 = ((ac.verts[frame + 1][i / 3] >> (11 * (i % 3))) & 1023) / 1023.0f;
 			float v1 = ac.vertadd[frame] + ac.vertmul[frame] * z1;
 			float v2 = ac.vertadd[frame + 1] + ac.vertmul[frame + 1] * z2;
-			int rmi = mesh.vertexRemapper[i];
-			animverts[3 * rmi + c] = v1 + (v2 - v1) * (animtime - ac.frameTimes[frame]) / (ac.frameTimes[frame + 1] - ac.frameTimes[frame]);
+			animverts[3 * i + c] = v1 + (v2 - v1) * (animtime - ac.frameTimes[frame]) / (ac.frameTimes[frame + 1] - ac.frameTimes[frame]);
 		}
 	}
 	return animverts.data();
