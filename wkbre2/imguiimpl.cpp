@@ -101,6 +101,9 @@ void ImGuiImpl_Init()
 	//io.ImeWindowHandle = hWindow; // FIXME (as in XXL Editor)
 #endif
 
+	// Scale ImGui's (invisible) mouse cursor to match WK's beeg command cursors.
+	ImGui::GetStyle().MouseCursorScale = 2.0f;
+
 	iglasttime = SDL_GetTicks();
 }
 
