@@ -15,9 +15,8 @@
 void TerrainTextureDatabase::load(const char * filename)
 {
 	char *file; int filesize;
-	LoadFile(filename, &file, &filesize, 1);
-	file[filesize] = 0;
-	GSFileParser parser(file);
+	LoadFile(filename, &file, &filesize);
+	GSFileParser parser(file, filesize);
 
 	std::map<std::string, TerrainTextureGroup*> groupNameMap;
 

@@ -8,7 +8,8 @@
 
 struct GSFileParser
 {
-	const char *cursor;
+	const char* cursor;
+	const char* textEnd;
 	bool eof, eol;
 	int linenum = 1;
 
@@ -38,5 +39,8 @@ struct GSFileParser
 	// Example: "Warrior Kings Game Set\Mechanic.cpp (line 99)"
 	std::string locate() const;
 
-	GSFileParser(const char *text) : cursor(text), eof(false), eol(false) {}
+	GSFileParser(const char *text, size_t length) : cursor(text), textEnd(text + length), eof(false), eol(false) {}
+
+private:
+	bool endReached() const;
 };

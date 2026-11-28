@@ -204,10 +204,9 @@ void Terrain::readBCM(const char * filename) {
 void Terrain::readSNR(const char* filename)
 {
 	char* text; int textsize;
-	LoadFile(filename, &text, &textsize, 1);
-	text[textsize] = 0;
+	LoadFile(filename, &text, &textsize);
 
-	GSFileParser gsf(text);
+	GSFileParser gsf(text, textsize);
 	while (!gsf.eof) {
 		auto tag = gsf.nextTag();
 		if (tag == "SCENARIO_DIMENSIONS") {
@@ -278,10 +277,9 @@ void Terrain::readTRN(const char* filename)
 	tiles = new Tile[width * height];
 
 	char* text; int textsize;
-	LoadFile(filename, &text, &textsize, 1);
-	text[textsize] = 0;
+	LoadFile(filename, &text, &textsize);
 
-	GSFileParser gsf(text);
+	GSFileParser gsf(text, textsize);
 	while (!gsf.eof) {
 		std::string str;
 

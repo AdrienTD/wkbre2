@@ -26,9 +26,8 @@ std::atomic_int g_diag_serverTicks{ 0 };
 void Server::loadSaveGame(const char * filename)
 {
 	char *filetext; int filesize;
-	LoadFile(filename, &filetext, &filesize, 1);
-	filetext[filesize] = 0;
-	GSFileParser gsf(filetext);
+	LoadFile(filename, &filetext, &filesize);
+	GSFileParser gsf(filetext, filesize);
 
 	while (!gsf.eof)
 	{
@@ -1504,7 +1503,7 @@ void Server::tick()
 				printf("Server got message: %s\n", msg.c_str());
 
 				if (msg.size() >= 2 && msg[0] == '!') {
-					GSFileParser gsf = GSFileParser(msg.c_str() + 1);
+					GSFileParser gsf = GSFileParser(msg.c_str() + 1, msg.size() - 1);
 					Action* act = ReadAction(gsf, *gameSet);
 					SrvScriptContext ctx(this, player);
 					act->run(&ctx);

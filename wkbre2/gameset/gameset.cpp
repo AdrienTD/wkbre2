@@ -37,9 +37,8 @@ void GameSet::parseFile(const char * fn, int pass)
 	}
 
 	char *text; int filesize;
-	LoadFile(fn, &text, &filesize, 1);
-	text[filesize] = 0;
-	GSFileParser gsf(text);
+	LoadFile(fn, &text, &filesize);
+	GSFileParser gsf(text, filesize);
 	gsf.fileName = fn;
 	gsf.fileIndex = gsfFileList.insertString(fn);
 

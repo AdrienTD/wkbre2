@@ -27,9 +27,8 @@ namespace
 void Language::load(const char* path)
 {
 	char* out; int outsize;
-	LoadFile(path, &out, &outsize, 1);
-	out[outsize] = 0;
-	GSFileParser gsf(out);
+	LoadFile(path, &out, &outsize);
+	GSFileParser gsf(out, outsize);
 	while (!gsf.eof) {
 		auto tag = gsf.nextTag();
 		auto str = gsf.nextString(true);

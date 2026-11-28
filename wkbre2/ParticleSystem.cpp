@@ -202,8 +202,8 @@ ParticleSystem* PSCache::getPS(const std::string& name) {
 			fname = folder + "/Empty.PSystem";
 		if (name == "Trail")
 			fname = folder + "/Arrow_Trail.PSystem";
-		LoadFile(fname.c_str(), &text, &tsize, 1);
-		PSystemParser psp{ text };
+		LoadFile(fname.c_str(), &text, &tsize);
+		PSystemParser psp{ text, (size_t)tsize };
 		auto& ps = cache[name];
 		ps.parse(psp);
 		free(text);
