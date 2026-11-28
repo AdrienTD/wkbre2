@@ -60,10 +60,10 @@ struct BCPReader
 	std::string BCPReadString();
 	void LookAtDir(BCPDirectory *bd, int isroot, BCPDirectory *prev);
 	BCPReader(const std::filesystem::path& bcpPath);
-	void ExtractFile(int id, char **out, int *outsize, int extraBytes);
+	void ExtractFile(int id, char **out, int *outsize);
 	BCPFile *getFile(const char *fn);
 	BCPDirectory *getDirectory(const char *dn);
-	bool loadFile(const char *fn, char **out, int *outsize, int extraBytes);
+	bool loadFile(const char *fn, char **out, int *outsize);
 	bool fileExists(const char *fn);
 	void listFileNames(const char *dn, std::vector<std::string>* gsl);
 	void listDirectories(const char *dn, std::vector<std::string>* gsl);
@@ -144,7 +144,7 @@ BCPReader::BCPReader(const std::filesystem::path& bcpPath)
 	LookAtDir(&bcproot, 1, &bcproot);
 }
 
-void BCPReader::ExtractFile(int id, char **out, int *outsize, int extraBytes)
+void BCPReader::ExtractFile(int id, char **out, int *outsize)
 {
 	char *min, *mout, *ws;
 
@@ -153,7 +153,7 @@ void BCPReader::ExtractFile(int id, char **out, int *outsize, int extraBytes)
 
 	fseek(bcpfile, fent[id].offset, SEEK_SET);
 	int s = fent[id].endos - fent[id].offset;
-	mout = (char*)malloc(fent[id].size+extraBytes); if(!mout) ferr("Cannot alloc mem for loading a file.");
+	mout = (char*)malloc(fent[id].size); if(!mout) ferr("Cannot alloc mem for loading a file.");
 	*out = mout;
 
 	switch(fent[id].form)
@@ -293,11 +293,11 @@ lflp:		c = strchr(p, '\\');
 	}
 }
 
-bool BCPReader::loadFile(const char *fn, char **out, int *outsize, int extraBytes)
+bool BCPReader::loadFile(const char *fn, char **out, int *outsize)
 {
 	BCPFile *bf = getFile(fn);
 	if(!bf) return 0;
-	ExtractFile(bf->id, out, outsize, extraBytes);
+	ExtractFile(bf->id, out, outsize);
 	return 1;
 }
 
@@ -385,10 +385,10 @@ std::string portablePath(std::string p)
 	return p;
 }
 
-void LoadFile(const char *fn, char **out, int *outsize, int extraBytes)
+void LoadFile(const char *fn, char **out, int *outsize)
 {
 	BCPReader *bp = GetBCPWithMostRecentFile(fn);
-	if(bp) if(bp->loadFile(fn, out, outsize, extraBytes)) return;
+	if(bp) if(bp->loadFile(fn, out, outsize)) return;
 
 	// File not found in the BCPs. Find it in the "data", "saved" and "redata" directories.
 	const auto u8fn = std::filesystem::u8path(portablePath(fn));
@@ -408,7 +408,7 @@ void LoadFile(const char *fn, char **out, int *outsize, int extraBytes)
 			{
 				void *p = LockResource(g);
 				uint32_t siz = SizeofResource(NULL, h);
-				void *mout = malloc(siz+extraBytes);
+				void *mout = malloc(siz);
 				memcpy(mout, p, siz);
 				*out = (char*)mout;
 				*outsize = siz;
@@ -422,7 +422,7 @@ void LoadFile(const char *fn, char **out, int *outsize, int extraBytes)
 	if (!sf && g_macFileNamesFallbackEnabled)
 		if (auto nfn = GetMacName(fn); !nfn.empty())
 		{
-			LoadFile(nfn.c_str(), out, outsize, extraBytes);
+			LoadFile(nfn.c_str(), out, outsize);
 			return;
 		}
 	if(!sf)
@@ -431,7 +431,7 @@ void LoadFile(const char *fn, char **out, int *outsize, int extraBytes)
 	fseek(sf, 0, SEEK_END);
 	int ss = ftell(sf);
 	fseek(sf, 0, SEEK_SET);
-	char *mout = (char*)malloc(ss+extraBytes);
+	char *mout = (char*)malloc(ss);
 	if(!mout) ferr("No mem. left for reading a file from saved dir.");
 	fread(mout, ss, 1, sf);
 	fclose(sf);

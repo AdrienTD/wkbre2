@@ -57,7 +57,7 @@ extern std::filesystem::path g_gamePath;
 extern bool g_allowBCPPatches, g_allowDataDirectory, g_macFileNamesFallbackEnabled;
 
 void LoadBCP(const char *fn);
-void LoadFile(const char *fn, char **out, int *outsize, int extraBytes = 0);
+void LoadFile(const char *fn, char **out, int *outsize);
 //void TestBCP();
 int FileExists(const char *fn);
 std::vector<std::string> *ListFiles(const char *dn, std::vector<std::string> *gsl = nullptr);
