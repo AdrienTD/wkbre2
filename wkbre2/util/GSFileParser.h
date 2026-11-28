@@ -5,64 +5,38 @@
 #pragma once
 
 #include <string>
-#include <cstdlib>
-
-struct GameSet;
 
 struct GSFileParser
 {
-	//const char *file;
 	const char *cursor;
 	bool eof, eol;
-	union {
-		void *addptr;
-		GameSet *gameSet;
-	};
 	int linenum = 1;
 
 	std::string fileName = "somewhere"; // used to indicate file locations in gameset errors
 	int fileIndex = -1;
 
-	static bool isnewline(char c) { return (c == '\n') || (c == '\r'); }
-	static bool iswhitespace(char c) { return isspace((unsigned char)c); }
-
 	// Move the cursor to the beginning of the next line.
 	void advanceLine();
 
-	// Return the next word as a string.
+	// Read a string.
+	// If quoted=true, and a quote character is present, the string starts from the first to the last quote; quotes excluded.
+	// Otherwise, the string ends until the next whitespace.
 	std::string nextString(bool quoted = false);
 
-	int nextInt() {
-		return atoi(nextString().c_str());
-	}
+	// Read an integer number.
+	int nextInt();
 
-	float nextFloat() {
-		return (float)atof(nextString().c_str());
-	}
+	// Read a floating-point number.
+	float nextFloat();
 
-	std::string nextTag() {
-		std::string tag = nextString();
-		if (tag == "/*") {
-			//do advanceLine(); while ((tag = nextString()) != "*/" && !eof);
-			while (!eof) {
-				if (cursor[0] == '*' && cursor[1] == '/') {
-					tag = nextString();
-					break;
-				}
-				else if (isnewline(cursor[0]))
-					advanceLine();
-				else if (cursor[0] == 0)
-					return {};
-				else
-					++cursor;
-			}
-		}
-		return tag;
-	}
+	// Read a leading tag.
+	// Should only be used when the cursor is at the beginning of the line.
+	// Comments are processed: if a /* is encountered, the entire comment is skipped, and the tag next to it is returned.
+	std::string nextTag();
 
-	std::string locate() const {
-		return fileName + " (line " + std::to_string(linenum) + ')';
-	}
+	// Get a string indicating the position of the cursor.
+	// Example: "Warrior Kings Game Set\Mechanic.cpp (line 99)"
+	std::string locate() const;
 
-	GSFileParser(const char *text, void *addptr = nullptr) : /*file(text),*/ cursor(text), eof(false), eol(false), addptr(addptr) {}
+	GSFileParser(const char *text) : cursor(text), eof(false), eol(false) {}
 };

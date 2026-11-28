@@ -3,6 +3,10 @@
 // Licensed under the GNU General Public License 3
 
 #include "GSFileParser.h"
+#include <cstdlib>
+
+static bool isnewline(char c) { return (c == '\n') || (c == '\r'); }
+static bool iswhitespace(char c) { return isspace((unsigned char)c); }
 
 // Move the cursor to the beginning of the next line.
 void GSFileParser::advanceLine() {
@@ -49,4 +53,38 @@ std::string GSFileParser::nextString(bool quoted) {
 	eol = isnewline(*c) || eof;
 	cursor = c;
 	return std::string(beg, end - beg);
+}
+
+// Read an integer number.
+int GSFileParser::nextInt() {
+	return atoi(nextString().c_str());
+}
+
+// Read a floating-point number.
+float GSFileParser::nextFloat() {
+	return (float)atof(nextString().c_str());
+}
+
+std::string GSFileParser::nextTag()
+{
+	std::string tag = nextString();
+	if (tag == "/*") {
+		while (!eof) {
+			if (cursor[0] == '*' && cursor[1] == '/') {
+				tag = nextString();
+				break;
+			}
+			else if (isnewline(cursor[0]))
+				advanceLine();
+			else if (cursor[0] == 0)
+				return {};
+			else
+				++cursor;
+		}
+	}
+	return tag;
+}
+
+std::string GSFileParser::locate() const {
+	return fileName + " (line " + std::to_string(linenum) + ')';
 }
