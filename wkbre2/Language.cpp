@@ -26,16 +26,14 @@ namespace
 
 void Language::load(const char* path)
 {
-	char* out; int outsize;
-	LoadFile(path, &out, &outsize);
-	GSFileParser gsf(out, outsize);
+	const FileData fileData = LoadFile(path);
+	GSFileParser gsf(fileData.charData(), fileData.size());
 	while (!gsf.eof) {
 		auto tag = gsf.nextTag();
 		auto str = gsf.nextString(true);
 		text[tag] = convertLatin1ToUtf8(str);
 		gsf.advanceLine();
 	}
-	free(out);
 }
 
 std::string Language::getText(const std::string& key) const

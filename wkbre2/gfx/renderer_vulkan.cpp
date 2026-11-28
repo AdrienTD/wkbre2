@@ -241,15 +241,12 @@ void DynamicBuffer<NumSubs>::nextBuffer()
 
 vk::ShaderModule VulkanRenderer::loadShader(const char* name, const char* func) {
 	std::string fileName = std::string(name) + '_' + func + ".spirv";
-	char* buffer = nullptr; int bufferSize = 0;
-	LoadFile(fileName.c_str(), &buffer, &bufferSize);
-	assert(buffer && bufferSize > 0);
-	assert((((uintptr_t)buffer) & 3) == 0);
+	const FileData fileData = LoadFile(fileName.c_str());
+	assert(((uintptr_t)fileData.data() & 3) == 0);
 	vk::ShaderModuleCreateInfo info;
-	info.pCode = (const uint32_t*)buffer;
-	info.codeSize = bufferSize;
+	info.pCode = (const uint32_t*)fileData.data();
+	info.codeSize = fileData.size();
 	vk::ShaderModule module = m_vkDevice.createShaderModule(info);
-	free(buffer);
 	return module;
 }
 

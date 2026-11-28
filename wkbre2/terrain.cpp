@@ -102,10 +102,9 @@ void Terrain::readFromFile(const char* filename)
 }
 
 void Terrain::readBCM(const char * filename) {
-	char *fcnt, *fp; int fsize;
+	const FileData fileData = LoadFile(filename);
+	const char* fp = fileData.charData() + 12;
 
-	LoadFile(filename, &fcnt, &fsize);
-	fp = fcnt + 12;
 	width = *(uint32_t*)fp; fp += 4;
 	height = *(uint32_t*)fp; fp += 4;
 	edge = *(uint32_t*)fp; fp += 4;
@@ -195,18 +194,14 @@ void Terrain::readBCM(const char * filename) {
 		for (int x = 0; x <= width; x++)
 			vertices[(height - y) * (width + 1) + x] = (uint8_t)br.readnb(8);
 
-	free(fcnt);
-
 	floodfillWater();
 	updateQuadTree();
 }
 
 void Terrain::readSNR(const char* filename)
 {
-	char* text; int textsize;
-	LoadFile(filename, &text, &textsize);
-
-	GSFileParser gsf(text, textsize);
+	const FileData fileData = LoadFile(filename);
+	GSFileParser gsf(fileData.charData(), fileData.size());
 	while (!gsf.eof) {
 		auto tag = gsf.nextTag();
 		if (tag == "SCENARIO_DIMENSIONS") {
@@ -266,8 +261,6 @@ void Terrain::readSNR(const char* filename)
 		gsf.advanceLine();
 	}
 
-	free(text);
-
 	floodfillWater();
 	updateQuadTree();
 }
@@ -276,10 +269,8 @@ void Terrain::readTRN(const char* filename)
 {
 	tiles = new Tile[width * height];
 
-	char* text; int textsize;
-	LoadFile(filename, &text, &textsize);
-
-	GSFileParser gsf(text, textsize);
+	const FileData fileData = LoadFile(filename);
+	GSFileParser gsf(fileData.charData(), fileData.size());
 	while (!gsf.eof) {
 		std::string str;
 
@@ -312,8 +303,6 @@ void Terrain::readTRN(const char* filename)
 		}
 		gsf.advanceLine();
 	}
-
-	free(text);
 }
 
 void Terrain::floodfillWater()

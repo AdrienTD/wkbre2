@@ -25,9 +25,8 @@ std::atomic_int g_diag_serverTicks{ 0 };
 
 void Server::loadSaveGame(const char * filename)
 {
-	char *filetext; int filesize;
-	LoadFile(filename, &filetext, &filesize);
-	GSFileParser gsf(filetext, filesize);
+	const FileData fileData = LoadFile(filename);
+	GSFileParser gsf(fileData.charData(), fileData.size());
 
 	while (!gsf.eof)
 	{
@@ -66,8 +65,6 @@ void Server::loadSaveGame(const char * filename)
 		}
 		gsf.advanceLine();
 	}
-
-	free(filetext);
 
 	for (auto &t : postAssociations)
 		std::get<0>(t)->associateObject(std::get<1>(t), findObject(std::get<2>(t)));

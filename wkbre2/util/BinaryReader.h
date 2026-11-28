@@ -35,7 +35,7 @@ struct BinaryReader
 		return v;
 	}
 	inline void seek(int offset) { pnt += offset; }
-	BinaryReader(void* ptr) : pnt((const char*)ptr) {}
+	BinaryReader(const void* ptr) : pnt(static_cast<const char*>(ptr)) {}
 	BinaryReader(const char* ptr) : pnt(ptr) {}
 
 	inline void readTo(uint8_t& val) { val = readUint8(); }

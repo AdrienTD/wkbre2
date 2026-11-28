@@ -80,11 +80,10 @@ void Test_GameSet()
 
 void Test_GSFileParser()
 {
-	char *test; int testsize;
 	LoadBCP("data.bcp");
-	LoadFile("Warrior Kings Game Set\\Interrogate.cpp", &test, &testsize);
+	const FileData fileData = LoadFile("Warrior Kings Game Set\\Interrogate.cpp");
 
-	GSFileParser gsf(test, testsize);
+	GSFileParser gsf(fileData.charData(), fileData.size());
 	int linecnt = 1;
 	while (!gsf.eof)
 	{

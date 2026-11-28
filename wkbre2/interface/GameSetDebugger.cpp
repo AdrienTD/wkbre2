@@ -70,8 +70,10 @@ void GameSetDebugger::draw()
 		for (auto& [gsfFileName, gsfFileIndex] : gameSet->gsfFileList.str2idMap) {
 			if (ImGui::Selectable(gsfFileName.c_str())) {
 				if (!g_openGsfFiles.count(gsfFileIndex)) {
-					char* buf = nullptr; int size = 0;
-					LoadFile(gsfFileName.c_str(), &buf, &size);
+					const FileData fileData = LoadFile(gsfFileName.c_str());
+					const char* buf = fileData.charData();
+					const int size = fileData.size();
+
 					auto& lines = g_openGsfFiles[gsfFileIndex];
 					int lineStart = 0;
 					int ptr = 0;

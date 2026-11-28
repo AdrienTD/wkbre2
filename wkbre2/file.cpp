@@ -7,7 +7,9 @@
 #include "util/util.h"
 #include <algorithm>
 #include <cstring>
+#include <memory>
 #include <mutex>
+#include <optional>
 #include "util/StriCompare.h"
 
 #ifdef _WIN32
@@ -60,10 +62,10 @@ struct BCPReader
 	std::string BCPReadString();
 	void LookAtDir(BCPDirectory *bd, int isroot, BCPDirectory *prev);
 	BCPReader(const std::filesystem::path& bcpPath);
-	void ExtractFile(int id, char **out, int *outsize);
+	FileData ExtractFile(int id);
 	BCPFile *getFile(const char *fn);
 	BCPDirectory *getDirectory(const char *dn);
-	bool loadFile(const char *fn, char **out, int *outsize);
+	std::optional<FileData> loadFile(const char *fn);
 	bool fileExists(const char *fn);
 	void listFileNames(const char *dn, std::vector<std::string>* gsl);
 	void listDirectories(const char *dn, std::vector<std::string>* gsl);
@@ -144,49 +146,55 @@ BCPReader::BCPReader(const std::filesystem::path& bcpPath)
 	LookAtDir(&bcproot, 1, &bcproot);
 }
 
-void BCPReader::ExtractFile(int id, char **out, int *outsize)
+FileData BCPReader::ExtractFile(int id)
 {
-	char *min, *mout, *ws;
+	if (fent[id].size == 0) {
+		DataPointer data;
+		data.m_ptr = nullptr;
+		data.m_length = 0;
+		return data;
+	}
 
 	static std::mutex bcpmutex;
 	const std::lock_guard<std::mutex> bml(bcpmutex);
 
 	fseek(bcpfile, fent[id].offset, SEEK_SET);
-	int s = fent[id].endos - fent[id].offset;
-	mout = (char*)malloc(fent[id].size); if(!mout) ferr("Cannot alloc mem for loading a file.");
-	*out = mout;
+	int compressedSize = fent[id].endos - fent[id].offset;
+
+	DataOwner data;
+	data.m_data = std::make_unique<uint8_t[]>(fent[id].size);
+	data.m_length = fent[id].size;
 
 	switch(fent[id].form)
 	{
 		case 1: // Uncompressed
-			fread(mout, s, 1, bcpfile);
-			*outsize = s;
+			fread(data.m_data.get(), compressedSize, 1, bcpfile);
 			break;
 		case 2: // Zero-sized file
-			*outsize = 0;
 			break;
-		case 3: // bzip2-compressed file
-			{int be;
+		case 3: { // bzip2-compressed file
+			int be;
 			BZFILE *bz = BZ2_bzReadOpen(&be, bcpfile, 0, 0, NULL, 0);
 			if(be != BZ_OK) ferr("Failed to initialize bzip2 decompression.");
-			int l = BZ2_bzRead(&be, bz, mout, fent[id].size);
-			if((be != BZ_OK) && (be != BZ_STREAM_END)) ferr("Failed to decompress bzip2 file.");
+			int l = BZ2_bzRead(&be, bz, data.m_data.get(), data.m_length);
+			if((be != BZ_OK) && (be != BZ_STREAM_END) && l == data.m_length) ferr("Failed to decompress bzip2 file.");
 			BZ2_bzReadClose(&be, bz);
-			*outsize = l;
-			break;}
-		case 4: // LZRW3-compressed file
-			{ws = (char*)malloc(MEM_REQ);
-			min = (char*)malloc(s);
-			fread(min, s, 1, bcpfile);
-			//*outsize = fent[id].size;
-			unsigned int us = fent[id].size;
-			compress(COMPRESS_ACTION_DECOMPRESS, (unsigned char*)ws, (unsigned char*)min, s, (unsigned char*)mout, &us);
-			*outsize = (int)us;
+			break;
+		}
+		case 4: { // LZRW3-compressed file
+			char* ws = (char*)malloc(MEM_REQ);
+			char* min = (char*)malloc(compressedSize);
+			fread(min, compressedSize, 1, bcpfile);
+			unsigned int us = data.m_length;
+			compress(COMPRESS_ACTION_DECOMPRESS, (unsigned char*)ws, (unsigned char*)min, compressedSize, (unsigned char*)data.m_data.get(), &us);
 			free(ws); free(min);
-			break;}
+			break;
+		}
 		default:
 			ferr("Cannot load a file with an unknown format.");
 	}
+
+	return data;
 }
 
 BCPFile *BCPReader::getFile(const char *fn)
@@ -293,12 +301,12 @@ lflp:		c = strchr(p, '\\');
 	}
 }
 
-bool BCPReader::loadFile(const char *fn, char **out, int *outsize)
+std::optional<FileData> BCPReader::loadFile(const char *fn)
 {
 	BCPFile *bf = getFile(fn);
-	if(!bf) return 0;
-	ExtractFile(bf->id, out, outsize);
-	return 1;
+	if(!bf)
+		return std::nullopt;
+	return ExtractFile(bf->id);
 }
 
 bool BCPReader::fileExists(const char *fn)
@@ -385,10 +393,13 @@ std::string portablePath(std::string p)
 	return p;
 }
 
-void LoadFile(const char *fn, char **out, int *outsize)
+FileData LoadFile(const char *fn)
 {
 	BCPReader *bp = GetBCPWithMostRecentFile(fn);
-	if(bp) if(bp->loadFile(fn, out, outsize)) return;
+	if(bp) {
+		if(auto fileData = bp->loadFile(fn))
+			return *std::move(fileData);
+	}
 
 	// File not found in the BCPs. Find it in the "data", "saved" and "redata" directories.
 	const auto u8fn = std::filesystem::u8path(portablePath(fn));
@@ -422,8 +433,7 @@ void LoadFile(const char *fn, char **out, int *outsize)
 	if (!sf && g_macFileNamesFallbackEnabled)
 		if (auto nfn = GetMacName(fn); !nfn.empty())
 		{
-			LoadFile(nfn.c_str(), out, outsize);
-			return;
+			return LoadFile(nfn.c_str());
 		}
 	if(!sf)
 		ferr("The file \"%s\" could not be found in the game directories/archives (data.bcp, saved, redata, data, ...).\n\nIf it is the first time you use this program, be sure that you have configured the GAME_DIR parameter in settings.txt . See help.htm for more details.", fn);
@@ -431,12 +441,13 @@ void LoadFile(const char *fn, char **out, int *outsize)
 	fseek(sf, 0, SEEK_END);
 	int ss = ftell(sf);
 	fseek(sf, 0, SEEK_SET);
-	char *mout = (char*)malloc(ss);
-	if(!mout) ferr("No mem. left for reading a file from saved dir.");
-	fread(mout, ss, 1, sf);
+
+	DataOwner data;
+	data.m_data = std::make_unique<uint8_t[]>(ss);
+	data.m_length = ss;
+	fread(data.m_data.get(), ss, 1, sf);
 	fclose(sf);
-	*out = mout; *outsize = ss;
-	return;
+	return data;
 }
 
 int FileExists(const char *fn)
@@ -553,7 +564,7 @@ BCPWriter::BCPWriter(const char *fn)
 	root.writer = this;
 }
 
-uint32_t BCPWriter::createFile(void *pnt, uint32_t siz)
+uint32_t BCPWriter::createFile(const void *pnt, uint32_t siz)
 {
 	uint id = (uint)ftable.size();
 	ftable.emplace_back();
@@ -646,8 +657,7 @@ void BCPWriter::copyFile(const char *fn)
 	dirfnd:
 		p = s + 1;
 	}
-	char *fdat; int fsiz;
-	LoadFile(fn, &fdat, &fsiz);
-	uint id = createFile(fdat, fsiz);
+	const auto fileData = LoadFile(fn);
+	uint id = createFile(fileData.data(), fileData.size());
 	d->insertFile(id, p);
 }

@@ -16,7 +16,7 @@ struct Camera;
 
 struct BitReader
 {
-	uint8_t *bytepos;
+	const uint8_t* bytepos;
 	unsigned int bitpos;
 
 	int readbit()
@@ -35,7 +35,7 @@ struct BitReader
 		return a;
 	}
 
-	BitReader(void *data) : bytepos((uint8_t*)data), bitpos(0) {}
+	BitReader(const void *data) : bytepos(static_cast<const uint8_t*>(data)), bitpos(0) {}
 };
 
 struct TerrainTexture;

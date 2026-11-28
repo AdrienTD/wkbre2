@@ -30,9 +30,8 @@ Vector3{0.808092f, 0.444655f, -0.386355f}, {-0.456426f, -0.729133f, 0.509942f}, 
 
 void Mesh::load(const char * filename)
 {
-	char *fcnt; int fsize;
-	LoadFile(filename, &fcnt, &fsize);
-	BinaryReader br(fcnt);
+	const FileData fileData = LoadFile(filename);
+	BinaryReader br(fileData.data());
 	std::string sign = br.readString(4);
 	if (sign != "Mesh")
 		return;

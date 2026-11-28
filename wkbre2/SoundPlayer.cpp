@@ -41,8 +41,8 @@ struct OALSoundPlayer : SoundPlayer {
 
 	Vector3 listenerPosition{ 0.0f, 0.0f, 0.0f };
 
-	char* streamBytes; int streamSize;
-	char* streamPtr;
+	const char* streamBytes; int streamSize;
+	const char* streamPtr;
 	mpg123_handle* mHandle;
 
 	std::thread musicLoadingThread;
@@ -57,15 +57,16 @@ struct OALSoundPlayer : SoundPlayer {
 			buf = it->second;
 		}
 		else {
-			char* wavdata; int wavsize;
 			if (!FileExists(filePath.c_str()))
 				return std::nullopt;
-			LoadFile(filePath.c_str(), &wavdata, &wavsize);
 
 			WavDocument wav;
-			BinaryReader br(wavdata);
-			wav.read(br);
-			free(wavdata);
+
+			{
+				const FileData wavData = LoadFile(filePath.c_str());
+				BinaryReader br(wavData.data());
+				wav.read(br);
+			}
 
 			std::vector<int16_t> samples;
 			WavSampleReader wsr(&wav);
@@ -190,8 +191,11 @@ struct OALSoundPlayer : SoundPlayer {
 	void playMusicImp(const std::string& filePath) {
 		if (!FileExists(filePath.c_str()))
 			return;
-		LoadFile(filePath.c_str(), &streamBytes, &streamSize);
+
+		const FileData fileData = LoadFile(filePath.c_str());
+		streamBytes = fileData.charData();
 		streamPtr = streamBytes;
+		streamSize = fileData.size();
 
 		mpg123_init();
 		mHandle = mpg123_new(nullptr, nullptr);

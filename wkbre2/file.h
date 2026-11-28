@@ -7,7 +7,46 @@
 #include <cstdint>
 #include <filesystem>
 #include <string>
+#include <variant>
 #include <vector>
+
+struct DataOwner
+{
+	std::unique_ptr<uint8_t[]> m_data;
+	size_t m_length = 0;
+
+	const uint8_t* data() const {return m_data.get();}
+	size_t size() const {return m_length;}
+};
+
+struct DataPointer
+{
+	uint8_t* m_ptr = nullptr;
+	size_t m_length = 0;
+
+	const uint8_t* data() const {return m_ptr;}
+	size_t size() const {return m_length;}
+};
+
+class FileData
+{
+public:
+	FileData() : m_data(DataOwner()) {}
+	FileData(DataOwner data) : m_data(std::move(data)) {}
+	FileData(DataPointer data) : m_data(std::move(data)) {}
+	FileData(const FileData&) = delete;
+	FileData(FileData&&) = default;
+
+	const uint8_t* data() const { return std::visit([](const auto& data) {return data.data();}, m_data); }
+	const char* charData() const { return reinterpret_cast<const char*>(data()); }
+	size_t size() const { return std::visit([](const auto& data) {return data.size();}, m_data); }
+
+	FileData& operator=(FileData&&) = default;
+
+private:
+	std::variant<DataOwner, DataPointer> m_data;
+};
+
 
 struct BCPFileData
 {
@@ -48,7 +87,7 @@ public:
 	WDirectory root;
 
 	BCPWriter(const char *fn);
-	uint32_t createFile(void *pnt, uint32_t siz);
+	uint32_t createFile(const void *pnt, uint32_t siz);
 	void finalize();
 	void copyFile(const char *fn);
 };
@@ -57,7 +96,7 @@ extern std::filesystem::path g_gamePath;
 extern bool g_allowBCPPatches, g_allowDataDirectory, g_macFileNamesFallbackEnabled;
 
 void LoadBCP(const char *fn);
-void LoadFile(const char *fn, char **out, int *outsize);
+FileData LoadFile(const char *fn);
 //void TestBCP();
 int FileExists(const char *fn);
 std::vector<std::string> *ListFiles(const char *dn, std::vector<std::string> *gsl = nullptr);

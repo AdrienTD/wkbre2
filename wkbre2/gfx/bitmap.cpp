@@ -14,13 +14,12 @@
 
 Bitmap Bitmap::loadBitmap(const char *fn)
 {
-	char *d; int s;
 	const char *e = strrchr(fn, '.');
-	LoadFile(fn, &d, &s);
+	const FileData fileData = LoadFile(fn);
 	if(!StrCICompare(e, ".tga"))
-		return loadTGA(d, s);
+		return loadTGA(fileData.data(), fileData.size());
 	if(!StrCICompare(e, ".pcx"))
-		return loadPCX(d, s);
+		return loadPCX(fileData.data(), fileData.size());
 	ferr("Unknown bitmap file extension.");
 	return {};
 }

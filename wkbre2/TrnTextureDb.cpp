@@ -14,9 +14,8 @@
 
 void TerrainTextureDatabase::load(const char * filename)
 {
-	char *file; int filesize;
-	LoadFile(filename, &file, &filesize);
-	GSFileParser parser(file, filesize);
+	const FileData fileData = LoadFile(filename);
+	GSFileParser parser(fileData.charData(), fileData.size());
 
 	std::map<std::string, TerrainTextureGroup*> groupNameMap;
 
@@ -79,9 +78,8 @@ void TerrainTextureDatabase::translate(const char* ltttFilePath)
 		printf("No LTTT found\n");
 		return;
 	}
-	char* lttt; int siz;
-	LoadFile(ltttFilePath, &lttt, &siz);
-	BinaryReader br{ lttt };
+	const FileData ltttFileData =  LoadFile(ltttFilePath);
+	BinaryReader br{ ltttFileData.data() };
 	uint32_t header = br.readUint32();
 	uint32_t version = br.readUint32();
 
@@ -109,8 +107,6 @@ void TerrainTextureDatabase::translate(const char* ltttFilePath)
 
 		translations[{srcPos, srcNames[srcIndex]}] = { destPos, destNames[destIndex] };
 	}
-
-	free(lttt);
 
 	IndexedStringList newTextureFilenames;
 

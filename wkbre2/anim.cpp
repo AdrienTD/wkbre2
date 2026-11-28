@@ -10,9 +10,8 @@
 int g_diag_animHits = 0, g_diag_animMisses = 0;
 
 void Anim::load(const char *filename) {
-	char *fcnt; int fsize;
-	LoadFile(filename, &fcnt, &fsize);
-	BinaryReader br(fcnt);
+	const FileData fileData = LoadFile(filename);
+	BinaryReader br(fileData.data());
 	std::string sign = br.readString(4);
 	if (sign != "Anim")
 		return;

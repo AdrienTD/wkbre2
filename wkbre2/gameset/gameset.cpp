@@ -36,9 +36,8 @@ void GameSet::parseFile(const char * fn, int pass)
 		directory = std::string(fn, lastbs - fn + 1);
 	}
 
-	char *text; int filesize;
-	LoadFile(fn, &text, &filesize);
-	GSFileParser gsf(text, filesize);
+	FileData fileData = LoadFile(fn);
+	GSFileParser gsf(fileData.charData(), fileData.size());
 	gsf.fileName = fn;
 	gsf.fileIndex = gsfFileList.insertString(fn);
 
@@ -458,7 +457,7 @@ void GameSet::parseFile(const char * fn, int pass)
 		gsf.advanceLine();
 	}
 
-	free(text);
+	fileData = {};
 
 	for (std::string &lf : linkedFiles) {
 		std::string lfpath = "Warrior Kings Game Set\\" + lf;
