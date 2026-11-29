@@ -99,6 +99,6 @@ void LoadBCP(const char *fn);
 FileData LoadFile(const char *fn);
 //void TestBCP();
 int FileExists(const char *fn);
-std::vector<std::string> *ListFiles(const char *dn, std::vector<std::string> *gsl = nullptr);
-std::vector<std::string> *ListDirectories(const char *dn);
+std::vector<std::string> ListFiles(const char *dn);
+std::vector<std::string> ListDirectories(const char *dn);
 //void SetGameDir();

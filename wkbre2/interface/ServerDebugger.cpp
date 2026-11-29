@@ -14,7 +14,7 @@ void ServerDebugger::draw() {
 	static std::vector<std::string> savegameList;
 	static int selsavegame = 0;
 	if (savegameList.empty()) {
-		ListFiles("Save_Games", &savegameList);
+		savegameList = ListFiles("Save_Games");
 	}
 
 	ImGui::Begin("Server messages");

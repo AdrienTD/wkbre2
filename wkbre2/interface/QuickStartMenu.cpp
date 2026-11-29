@@ -85,9 +85,7 @@ namespace {
 
 QuickStartMenu::QuickStartMenu(IRenderer* gfx) : gfx(gfx)
 {
-	auto* gsl = ListFiles("Save_Games");
-	savegames = std::move(*gsl);
-	delete gsl;
+	savegames = ListFiles("Save_Games");
 	if (!savegames.empty()) {
 		skirmishMenu.changeSettingsForLevel(savegames[0]);
 	}

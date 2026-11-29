@@ -298,18 +298,17 @@ void Test_Terrain() {
 
 
 std::string t29curdir = ".", feselfile;
-std::vector<std::string> *t29curfiles = nullptr;
+std::vector<std::string> t29curfiles;
 
 void T29_UpdateFiles()
 {
-	if (t29curfiles) delete t29curfiles;
 	t29curfiles = ListFiles(t29curdir.c_str());
 }
 
 void T29_TreeDir(const char *s)
 {
-	std::vector<std::string>* dirs = ListDirectories(s);
-	for (std::string &dir : *dirs)
+	std::vector<std::string> dirs = ListDirectories(s);
+	for (std::string &dir : dirs)
 	{
 		bool b_open, b_click;
 		b_open = ImGui::TreeNodeEx(dir.c_str(), ImGuiTreeNodeFlags_OpenOnArrow);
@@ -330,7 +329,6 @@ void T29_TreeDir(const char *s)
 			T29_UpdateFiles();
 		}
 	}
-	delete dirs;
 }
 
 void FileExplorer()
@@ -350,19 +348,18 @@ void FileExplorer()
 
 	ImGui::NextColumn();
 	ImGui::BeginChild("FileCol");
-	if (t29curfiles)
-		for (const std::string &filename : *t29curfiles) {
-			const char *ext = strrchr(filename.c_str(), '.');
-			if (!StrCICompare(ext, ".mesh3")) {
-				if (ImGui::Selectable(filename.c_str())) {
-					feselfile = t29curdir + "\\" + filename;
-					printf("Selected file: %s\n", feselfile.c_str());
-				}
-			}
-			else {
-				ImGui::TextDisabled("%s", filename.c_str());
+	for (const std::string& filename : t29curfiles) {
+		const char *ext = strrchr(filename.c_str(), '.');
+		if (!StrCICompare(ext, ".mesh3")) {
+			if (ImGui::Selectable(filename.c_str())) {
+				feselfile = t29curdir + "\\" + filename;
+				printf("Selected file: %s\n", feselfile.c_str());
 			}
 		}
+		else {
+			ImGui::TextDisabled("%s", filename.c_str());
+		}
+	}
 	ImGui::EndChild();
 
 	ImGui::Columns(1);
@@ -487,7 +484,7 @@ void Test_Network()
 	SetRenderer(gfx);
 	ImGuiImpl_CreateFontsTexture(gfx);
 
-	std::vector<std::string> *gsl = ListFiles("Save_Games");
+	std::vector<std::string> gsl = ListFiles("Save_Games");
 
 	bool savchosen = false;
 	int savselected = 0;
@@ -495,8 +492,8 @@ void Test_Network()
 		ImGuiImpl_NewFrame();
 		ImGui::Begin("Select sav");
 		if (ImGui::BeginListBox("##SaveBox")) {
-			for (int i = 0; i < (int)gsl->size(); i++)
-				if (ImGui::Selectable(gsl->at(i).c_str(), savselected == i))
+			for (int i = 0; i < (int)gsl.size(); i++)
+				if (ImGui::Selectable(gsl.at(i).c_str(), savselected == i))
 					savselected = i;
 			ImGui::EndListBox();
 		}
@@ -512,7 +509,7 @@ void Test_Network()
 		HandleWindow();
 	}
 
-	std::string savfile = std::string("Save_Games\\") + gsl->at(savselected);
+	std::string savfile = std::string("Save_Games\\") + gsl.at(savselected);
 	std::mutex srvMutex;
 	std::thread srvThread([&server, savfile, &srvMutex]() {
 		srvMutex.lock();
@@ -846,8 +843,7 @@ void Test_ParticleSystem()
 	PSCache pscache{ "Warrior Kings Game Set\\Particle_Systems" };
 	ParticleSystem* ps = pscache.getPS("HighPriestessSpell");
 
-	std::vector<std::string> psNames;
-	ListFiles("Warrior Kings Game Set\\Particle_Systems", &psNames);
+	std::vector<std::string> psNames = ListFiles("Warrior Kings Game Set\\Particle_Systems");
 
 	InitWindow();
 	ImGuiImpl_Init();

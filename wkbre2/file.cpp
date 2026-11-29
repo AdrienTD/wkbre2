@@ -67,8 +67,8 @@ struct BCPReader
 	BCPDirectory *getDirectory(const char *dn);
 	std::optional<FileData> loadFile(const char *fn);
 	bool fileExists(const char *fn);
-	void listFileNames(const char *dn, std::vector<std::string>* gsl);
-	void listDirectories(const char *dn, std::vector<std::string>* gsl);
+	void listFileNames(const char *dn, std::vector<std::string>& gsl);
+	void listDirectories(const char *dn, std::vector<std::string>& gsl);
 };
 
 std::filesystem::path g_gamePath = ".";
@@ -315,22 +315,22 @@ bool BCPReader::fileExists(const char *fn)
 	return bf ? 1 : 0;
 }
 
-void BCPReader::listFileNames(const char *dn, std::vector<std::string> *gsl)
+void BCPReader::listFileNames(const char *dn, std::vector<std::string>& gsl)
 {
 	BCPDirectory *ad = getDirectory(dn);
 	if(!ad) return;
 	for(int i = 0; i < ad->nfiles; i++)
-		if (std::find_if(gsl->begin(), gsl->end(), [&](const std::string& s) { return !StrCICompare(s, ad->files[i].name); }) == gsl->end())
-			gsl->push_back(ad->files[i].name);
+		if (std::find_if(gsl.begin(), gsl.end(), [&](const std::string& s) { return !StrCICompare(s, ad->files[i].name); }) == gsl.end())
+			gsl.push_back(ad->files[i].name);
 }
 
-void BCPReader::listDirectories(const char *dn, std::vector<std::string> *gsl)
+void BCPReader::listDirectories(const char *dn, std::vector<std::string>& gsl)
 {
 	BCPDirectory *ad = getDirectory(dn);
 	if(!ad) return;
 	for(int i = 0; i < ad->ndirs; i++)
-		if (std::find_if(gsl->begin(), gsl->end(), [&](const std::string& s) { return !StrCICompare(s, ad->dirs[i].name); }) == gsl->end())
-			gsl->push_back(ad->dirs[i].name);
+		if (std::find_if(gsl.begin(), gsl.end(), [&](const std::string& s) { return !StrCICompare(s, ad->dirs[i].name); }) == gsl.end())
+			gsl.push_back(ad->dirs[i].name);
 }
 
 BCPReader *mainbcp;
@@ -484,7 +484,7 @@ int FileExists(const char *fn)
 	return 0;
 }
 
-void FindFiles(const std::filesystem::path& filter, std::vector<std::string>* gsl)
+void FindFiles(const std::filesystem::path& filter, std::vector<std::string>& gsl)
 {
 #ifdef _WIN32
 	HANDLE hf; WIN32_FIND_DATAW fnd;
@@ -493,17 +493,17 @@ void FindFiles(const std::filesystem::path& filter, std::vector<std::string>* gs
 	do {
 		if (!(fnd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
 			auto upath = std::filesystem::path(fnd.cFileName).u8string();
-			if (std::find_if(gsl->begin(), gsl->end(), [&](const std::string& s) { return !StrCICompare(s, upath); }) == gsl->end()) {
-				gsl->push_back(std::move(upath));
+			if (std::find_if(gsl.begin(), gsl.end(), [&](const std::string& s) { return !StrCICompare(s, upath); }) == gsl.end()) {
+				gsl.push_back(std::move(upath));
 			}
 		}
 	} while(FindNextFileW(hf, &fnd));
 #endif
 }
 
-std::vector<std::string>* ListFiles(const char *dn, std::vector<std::string>* gsl)
+std::vector<std::string> ListFiles(const char *dn)
 {
-	if(!gsl) gsl = new std::vector<std::string>;
+	std::vector<std::string> gsl;
 
 	//mainbcp->listFileNames(dn, gsl);
 	for (BCPReader* bcp : bcpacks)
@@ -518,9 +518,9 @@ std::vector<std::string>* ListFiles(const char *dn, std::vector<std::string>* gs
 	return gsl;
 }
 
-std::vector<std::string>* ListDirectories(const char *dn)
+std::vector<std::string> ListDirectories(const char *dn)
 {
-	std::vector<std::string>* gsl = new std::vector<std::string>;
+	std::vector<std::string> gsl;
 	for (BCPReader* bcp : bcpacks)
 		bcp->listDirectories(dn, gsl);
 	return gsl;

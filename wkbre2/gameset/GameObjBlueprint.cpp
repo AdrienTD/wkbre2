@@ -12,8 +12,7 @@
 
 void GameObjBlueprint::loadAnimations(GameObjBlueprint::BPAppearance &ap, const std::string &dir, bool overrideAnims) {
 	//printf("Loading anims from %s\n", dir.c_str());
-	std::vector<std::string> gsl;
-	ListFiles(dir.c_str(), &gsl);
+	std::vector<std::string> gsl = ListFiles(dir.c_str());
 	std::set<int> alreadyOverridenAnims;
 	for (const std::string &fn : gsl) {
 		size_t pp = fn.find('.');
