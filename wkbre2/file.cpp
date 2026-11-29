@@ -37,9 +37,6 @@ void compress(unsigned short action, unsigned char *wrk_mem, unsigned char *src_
 
 #include <bzlib.h>
 
-// Fixs for wkbre2 until refactor of file.cpp
-uint32_t readInt(FILE *f) { uint32_t temp; fread(&temp, 4, 1, f); return temp; } 
-
 #define MEM_REQ ( 4096*sizeof(char*) + 16 + 16 ) // TODO: Check if correct, there are rare crashes of mem corruption!!!
 
 struct BCPDirectory
@@ -52,7 +49,7 @@ struct BCPDirectory
 
 struct BCPReader
 {
-	FILE *bcpfile;
+	std::unique_ptr<FileReader> bcpfile;
 	int fentof;
 	int nfiles, ftsize;
 	BCPFileData *fent;
@@ -88,15 +85,19 @@ static FILE* FsOpen(const std::filesystem::path& filePath, const char* mode)
 
 std::string BCPReader::BCPReadString()
 {
-	uint8_t cs = (uint8_t)fgetc(bcpfile);
+	uint8_t cs = bcpfile->readValue<uint8_t>();
 	std::string str(cs, 0);
-	if (bcpver == 0)
-		fread((char*)str.data(), cs, 1, bcpfile);
-	else
-		for (int i = 0; i < cs; i++) {
-			str[i] = fgetc(bcpfile);
-			fgetc(bcpfile);
+	if (bcpver == 0) {
+		bcpfile->read(str.data(), cs);
+	}
+	else {
+		// TODO: Correct Unicode handling
+		std::u16string temp(cs, 0);
+		bcpfile->read(temp.data(), cs * 2);
+		for (size_t i = 0; i < cs; i++) {
+			str[i] = static_cast<char>(temp[i]);
 		}
+	}
 	return str;
 }
 
@@ -104,18 +105,18 @@ void BCPReader::LookAtDir(BCPDirectory *bd, int isroot, BCPDirectory *prev)
 {
 	if(!isroot) bd->name = BCPReadString();
 	bd->parent = prev;
-	bd->nfiles = readInt(bcpfile);
+	bd->nfiles = bcpfile->readValue<int32_t>();
 	if(bd->nfiles)
 	{
 		bd->files = new BCPFile[bd->nfiles];
 		for(int i = 0; i < bd->nfiles; i++)
 		{
-			bd->files[i].id = readInt(bcpfile);
-			fread(&bd->files[i].time, 8, 1, bcpfile);
+			bd->files[i].id = bcpfile->readValue<uint32_t>();
+			bcpfile->read(&bd->files[i].time, 8);
 			bd->files[i].name = BCPReadString();
 		}
 	}
-	bd->ndirs = readInt(bcpfile);
+	bd->ndirs = bcpfile->readValue<int32_t>();
 	if(bd->ndirs)
 	{
 		bd->dirs = new BCPDirectory[bd->ndirs];
@@ -128,21 +129,21 @@ BCPReader::BCPReader(const std::filesystem::path& bcpPath)
 {
 	nfiles = 0;
 
-	bcpfile = FsOpen(g_gamePath / bcpPath, "rb");
+	bcpfile = std::make_unique<IOFileReader>(g_gamePath / bcpPath);
 	if(!bcpfile) ferr("Cannot load BCP file.");
-	fseek(bcpfile, 9, SEEK_SET);
-	bcpver = fgetc(bcpfile) - '0';
-	fseek(bcpfile, 0x30, SEEK_SET);
-	fentof = readInt(bcpfile);
-	ftsize = readInt(bcpfile);
+	bcpfile->seek(9, SEEK_SET);
+	bcpver = bcpfile->readValue<char>() - '0';
+	bcpfile->seek(0x30, SEEK_SET);
+	fentof = bcpfile->readValue<int32_t>();
+	ftsize = bcpfile->readValue<int32_t>();
 
-	fseek(bcpfile, fentof, SEEK_SET);
-	nfiles = readInt(bcpfile);
+	bcpfile->seek(fentof, SEEK_SET);
+	nfiles = bcpfile->readValue<int32_t>();
 	fent = (BCPFileData*)malloc(nfiles*20);
 	if(!fent) ferr("Failed to allocate memory for the file position/size table.");
-	fread(fent, nfiles*20, 1, bcpfile);
+	bcpfile->read(fent, nfiles*20);
 
-	fseek(bcpfile, fentof+4+nfiles*20, SEEK_SET);
+	bcpfile->seek(fentof+4+nfiles*20, SEEK_SET);
 	LookAtDir(&bcproot, 1, &bcproot);
 }
 
@@ -155,46 +156,53 @@ FileData BCPReader::ExtractFile(int id)
 		return data;
 	}
 
-	static std::mutex bcpmutex;
-	const std::lock_guard<std::mutex> bml(bcpmutex);
+	const int compressedSize = fent[id].endos - fent[id].offset;
+	FileData compressedData;
 
-	fseek(bcpfile, fent[id].offset, SEEK_SET);
-	int compressedSize = fent[id].endos - fent[id].offset;
-
-	DataOwner data;
-	data.m_data = std::make_unique<uint8_t[]>(fent[id].size);
-	data.m_length = fent[id].size;
+	static std::mutex bcpmutex; // TODO: Per-BCP mutex
+	{
+		const std::lock_guard<std::mutex> bml(bcpmutex);
+		bcpfile->seek(fent[id].offset, SEEK_SET);
+		compressedData = bcpfile->getDataView(compressedSize);
+	}
 
 	switch(fent[id].form)
 	{
 		case 1: // Uncompressed
-			fread(data.m_data.get(), compressedSize, 1, bcpfile);
-			break;
+			return compressedData;
+
 		case 2: // Zero-sized file
 			break;
+
 		case 3: { // bzip2-compressed file
-			int be;
-			BZFILE *bz = BZ2_bzReadOpen(&be, bcpfile, 0, 0, NULL, 0);
-			if(be != BZ_OK) ferr("Failed to initialize bzip2 decompression.");
-			int l = BZ2_bzRead(&be, bz, data.m_data.get(), data.m_length);
-			if((be != BZ_OK) && (be != BZ_STREAM_END) && l == data.m_length) ferr("Failed to decompress bzip2 file.");
-			BZ2_bzReadClose(&be, bz);
-			break;
+			DataOwner data;
+			data.m_data = std::make_unique<uint8_t[]>(fent[id].size);
+			data.m_length = fent[id].size;
+
+			unsigned int destLen = data.m_length;
+			int be = BZ2_bzBuffToBuffDecompress(reinterpret_cast<char*>(data.m_data.get()), &destLen, const_cast<char*>(compressedData.charData()), data.m_length, 0, 0);
+			if(be != BZ_OK) ferr("Failed to decompress bzip2 file.");
+
+			return data;
 		}
+
 		case 4: { // LZRW3-compressed file
-			char* ws = (char*)malloc(MEM_REQ);
-			char* min = (char*)malloc(compressedSize);
-			fread(min, compressedSize, 1, bcpfile);
-			unsigned int us = data.m_length;
-			compress(COMPRESS_ACTION_DECOMPRESS, (unsigned char*)ws, (unsigned char*)min, compressedSize, (unsigned char*)data.m_data.get(), &us);
-			free(ws); free(min);
-			break;
+			DataOwner data;
+			data.m_data = std::make_unique<uint8_t[]>(fent[id].size + 256);
+			data.m_length = fent[id].size;
+
+			std::unique_ptr<unsigned char[]> ws = std::make_unique<unsigned char[]>(MEM_REQ);
+			unsigned int destLen = data.m_length;
+			compress(COMPRESS_ACTION_DECOMPRESS, ws.get(), const_cast<unsigned char*>(compressedData.data()), compressedSize, data.m_data.get(), &destLen);
+
+			return data;
 		}
+
 		default:
-			ferr("Cannot load a file with an unknown format.");
+			break;
 	}
 
-	return data;
+	ferr("Cannot load a file with an unknown format.");
 }
 
 BCPFile *BCPReader::getFile(const char *fn)
@@ -334,6 +342,63 @@ void BCPReader::listDirectories(const char *dn, std::vector<std::string>& gsl)
 }
 
 BCPReader *mainbcp;
+
+IOFileReader::IOFileReader(const std::filesystem::path& path) {
+	m_file = FsOpen(path, "rb");
+}
+IOFileReader::~IOFileReader() {
+	fclose(m_file);
+}
+void IOFileReader::read(void* output, size_t count) {
+	fread(output, count, 1, m_file);
+}
+FileData IOFileReader::getDataView(size_t count) {
+	DataOwner data;
+	data.m_data = std::make_unique<uint8_t[]>(count);
+	data.m_length = count;
+	fread(data.m_data.get(), count, 1, m_file);
+	return data;
+}
+void IOFileReader::seek(long offset, int whence) {
+	fseek(m_file, offset, whence);
+}
+long IOFileReader::tell() {
+	return ftell(m_file);
+}
+
+MemFileReader::MemFileReader(const void* data, size_t length) {
+	m_dataStart = static_cast<const uint8_t*>(data);
+	m_dataEnd = m_dataStart + length;
+	m_cursor = m_dataStart;
+}
+MemFileReader::~MemFileReader() = default;
+void MemFileReader::read(void* output, size_t count) {
+	memcpy(output, m_cursor, count);
+	m_cursor += count;
+}
+FileData MemFileReader::getDataView(size_t count) {
+	DataPointer data;
+	data.m_ptr = m_cursor;
+	data.m_length = count;
+	return data;
+}
+void MemFileReader::seek(long offset, int whence) {
+	switch(whence) {
+		case SEEK_SET:
+			m_cursor = m_dataStart + offset;
+			break;
+		case SEEK_CUR:
+			m_cursor += offset;
+			break;
+		case SEEK_END:
+			m_cursor = m_dataEnd - offset;
+			break;
+	}
+}
+long MemFileReader::tell() {
+	return static_cast<long>(m_cursor - m_dataStart);
+}
+
 
 void LoadBCP(const char *fn)
 {

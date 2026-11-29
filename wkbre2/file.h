@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <string>
+#include <type_traits>
 #include <variant>
 #include <vector>
 
@@ -21,7 +22,7 @@ struct DataOwner
 
 struct DataPointer
 {
-	uint8_t* m_ptr = nullptr;
+	const uint8_t* m_ptr = nullptr;
 	size_t m_length = 0;
 
 	const uint8_t* data() const {return m_ptr;}
@@ -47,6 +48,54 @@ private:
 	std::variant<DataOwner, DataPointer> m_data;
 };
 
+
+class FileReader {
+public:
+	virtual ~FileReader() {}
+
+	virtual void read(void* output, size_t count) = 0;
+	virtual FileData getDataView(size_t count) = 0;
+	virtual void seek(long offset, int whence) = 0;
+	virtual long tell() = 0;
+
+	template <typename T>
+	T readValue() {
+		static_assert(std::is_arithmetic_v<T>, "FileReader::readValue only works with integers and floats.");
+		T value; read(&value, sizeof(T)); return value;
+	}
+};
+
+class IOFileReader : public FileReader
+{
+public:
+	IOFileReader(const std::filesystem::path& path);
+	~IOFileReader();
+
+	void read(void* output, size_t count) override;
+	FileData getDataView(size_t count) override;
+	void seek(long offset, int whence) override;
+	long tell() override;
+
+private:
+	FILE* m_file;
+};
+
+class MemFileReader : public FileReader
+{
+public:
+	MemFileReader(const void* data, size_t length);
+	~MemFileReader();
+
+	void read(void* output, size_t count) override;
+	FileData getDataView(size_t count) override;
+	void seek(long offset, int whence) override;
+	long tell() override;
+
+private:
+	const uint8_t* m_dataStart;
+	const uint8_t* m_dataEnd;
+	const uint8_t* m_cursor;
+};
 
 struct BCPFileData
 {
