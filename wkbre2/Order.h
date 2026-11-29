@@ -136,6 +136,7 @@ struct Trigger {
 	Task *task;
 	const TriggerBlueprint *blueprint;
 	Trigger(Task *task, const TriggerBlueprint *blueprint) : task(task), blueprint(blueprint) {}
+	virtual ~Trigger() = default;
 	virtual void init() {}
 	virtual void update() {}
 	virtual void parse(GSFileParser &gsf, const GameSet &gs);
