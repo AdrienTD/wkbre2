@@ -15,8 +15,7 @@
 #include <algorithm>
 #include "../util/util.h"
 #include "bitmap.h"
-#include "../settings.h"
-#include <nlohmann/json.hpp>
+#include "../file.h"
 
 #include "renderer_vulkan.h"
 
@@ -312,15 +311,15 @@ void VulkanEnhancedTerrainRenderer::init()
 			nrm = texFilename.substr(0, ext);
 		else
 			nrm = texFilename;
-		if (g_settings.value<int>("gameVersion", 0) < 2) {
-			nrm.append("_NormalMap.pcx");
-			texAtlas.normalMap = texcache->getTexture(nrm.c_str());
-		}
-		else {
+
+		texAtlas.normalMap = texcache->getTexture((nrm + "_NormalMap.pcx").c_str());
+
+		if (texAtlas.normalMap == nullptr) {
 			nrm.append("_BumpMap.pcx");
 			texAtlas.normalMap = texcache->getTextureIfCached(nrm.c_str());
-			if (!texAtlas.normalMap) {
-				Bitmap bmp = Bitmap::loadBitmap((texcache->directory + nrm).c_str());
+			const std::string texFullpath = texcache->directory + nrm;
+			if (!texAtlas.normalMap && FileExists(texFullpath.c_str())) {
+				Bitmap bmp = Bitmap::loadBitmap(texFullpath.c_str());
 				Bitmap nmap; nmap.width = bmp.width; nmap.height = bmp.height; nmap.format = BMFORMAT_R8G8B8A8;
 				nmap.pixels.resize(nmap.width * nmap.height * 4);
 				uint8_t* bmpix = (uint8_t*)bmp.pixels.data();
