@@ -350,7 +350,7 @@ void FileExplorer()
 	ImGui::BeginChild("FileCol");
 	for (const std::string& filename : t29curfiles) {
 		const char *ext = strrchr(filename.c_str(), '.');
-		if (!StrCICompare(ext, ".mesh3")) {
+		if (!StrCICompare(ext, ".mesh3") || !StrCICompare(ext, ".anim3")) {
 			if (ImGui::Selectable(filename.c_str())) {
 				feselfile = t29curdir + "\\" + filename;
 				printf("Selected file: %s\n", feselfile.c_str());
@@ -369,7 +369,10 @@ void FileExplorer()
 void Test_Mesh()
 {
 	LoadBCP("data.bcp");
+
 	Mesh mesh;
+	std::optional<Anim> anim;
+
 	//mesh.newload("Warrior Kings Game Set\\Buildings\\Houses\\house01\\DEFAULT.MESH3");
 	//mesh.newload("Warrior Kings Game Set\\Characters\\Peasant\\Male\\Peasant1.MESH3");
 	//mesh.newload("Warrior Kings Game Set\\Characters\\Peasant\\Female\\Mrs1.MESH3");
@@ -398,8 +401,18 @@ void Test_Mesh()
 		ImGuiImpl_NewFrame();
 		FileExplorer();
 		if (!feselfile.empty()) {
-			mesh = Mesh();
-			mesh.load(feselfile.c_str());
+			const char *ext = strrchr(feselfile.c_str(), '.');
+			if (!StrCICompare(ext, ".anim3")) {
+				anim = Anim();
+				anim->load(feselfile.c_str());
+				mesh = Mesh();
+				mesh.load((t29curdir + '\\' + anim->meshname).c_str());
+			}
+			else {
+				anim = std::nullopt;
+				mesh = Mesh();
+				mesh.load(feselfile.c_str());
+			}
 			for (Material &mat : mesh.materials) {
 				texmap[mat.textureFilename] = texcache.getTexture(mat.textureFilename.c_str());
 			}
@@ -426,6 +439,8 @@ void Test_Mesh()
 		persandcam = cammat * pers;
 		gfx->SetTransformMatrix(&persandcam);
 
+		const float* vertices = anim.has_value() ? anim->interpolate(SDL_GetTicks()) : mesh.vertices.data();
+
 		std::string curtex;
 
 		int plcnt = 0;
@@ -443,9 +458,9 @@ void Test_Mesh()
 					for (int i = 0; i < 3; i++) {
 						uint16_t triver = tuple[i];
 						IndexTuple &tind = mesh.groupIndices[g][triver];
-						bver[i].x = mesh.vertices[3 * tind.vertex] + 6 * plcnt;
-						bver[i].y = mesh.vertices[3 * tind.vertex + 1];
-						bver[i].z = mesh.vertices[3 * tind.vertex + 2];
+						bver[i].x = vertices[3 * tind.vertex] + 6 * plcnt;
+						bver[i].y = vertices[3 * tind.vertex + 1];
+						bver[i].z = vertices[3 * tind.vertex + 2];
 						bver[i].u = mesh.uvLists[requvlist][2 * tind.uv];
 						bver[i].v = mesh.uvLists[requvlist][2 * tind.uv + 1];
 						bver[i].color = -1;
