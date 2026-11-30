@@ -76,8 +76,8 @@ struct CommonGameObject {
 	// Building: Spawn order
 	int spawnedUnitCommand = -1;
 	CmnGORef spawnedUnitTarget = -1;
-	Vector3 spawnedUnitDestination;
-	Vector3 spawnedUnitFaceTo;
+	Vector3 spawnedUnitDestination = Vector3(-1.0f, 0.0f, 0.0f);
+	Vector3 spawnedUnitFaceTo = Vector3(-1.0f, 0.0f, 0.0f);
 
 	float getItem(int item) const;
 	float getIndexedItem(int item, int index) const;

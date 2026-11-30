@@ -335,8 +335,7 @@ void ClientInterface::drawAttachmentPoints(SceneEntity* sceneEntity, uint32_t ob
 				particlesContainer->generate(psCache->getPS(ap.tag.substr(3)), state.position.transform(sceneEntity->transform), objid, client->timeManager.previousTime, client->timeManager.currentTime);
 			}
 			if (!ap.path.empty()) {
-				attachSceneEntities.emplace_back();
-				auto& apse = attachSceneEntities.back();
+				auto& apse = attachSceneEntities.emplace_back();
 				apse.model = model->cache->getModel("Warrior Kings Game Set\\" + ap.path);
 				apse.transform = Matrix::getTranslationMatrix(state.position) * sceneEntity->transform;
 				apse.color = sceneEntity->color;
@@ -1209,6 +1208,23 @@ void ClientInterface::iter()
 				drawAttachmentPoints(&lsfx.second);
 			}
 		}
+
+		// Selected Building's spawning destination flag
+		for (const auto& selectedObjectRef : selection) {
+			if (auto* selectedObject = selectedObjectRef.get(); selectedObject && selectedObject->blueprint->bpClass == Tags::GAMEOBJCLASS_BUILDING) {
+				if(selectedObject->spawnedUnitDestination.x >= 0.0f) {
+					auto& apse = attachSceneEntities.emplace_back();
+					apse.model = client->gameSet->modelCache.getModel(
+						"Warrior Kings Game Set\\Flags\\Land_Spawn_Rally_Point.MESH3");
+					apse.transform = Matrix::getTranslationMatrix(selectedObject->spawnedUnitDestination);
+					apse.color = selectedObject->getPlayer()->color;
+					apse.animTime = (uint32_t)(client->timeManager.currentTime * 1000.0f);
+					apse.flags = SceneEntity::SEFLAG_NOLIGHTING;
+					scene->add(&apse);
+				}
+			}
+		}
+
 		if (client->terrain)
 			scene->sunDirection = client->terrain->sunVector;
 		if (!sceneRenderer) {
