@@ -591,6 +591,16 @@ void Client::tick()
 					obj->buildingOrderCountMap[orderBlueprintId] = updatedCount;
 				break;
 			}
+			case NETCLIMSG_UPDATE_CHARACTER_MOVE_DESTINATION_LIST: {
+				auto [objectId, count] = br.readValues<uint32_t, uint8_t>();
+				if (ClientGameObject* obj = findObject(objectId)) {
+					obj->characterMoveDestinationList.clear();
+					for(size_t i = 0; i < count; ++i) {
+						obj->characterMoveDestinationList.push_back(br.readVector3());
+					}
+				}
+				break;
+			}
 			case NETCLIMSG_CITY_RECTANGLE_ADDED: {
 				auto [objectId, xStart, yStart, xEnd, yEnd] = br.readValues<uint32_t, int, int, int, int>();
 				ClientGameObject::CityRectangle rect;

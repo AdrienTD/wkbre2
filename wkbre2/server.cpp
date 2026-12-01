@@ -920,6 +920,12 @@ void ServerGameObject::detachLoopingSpecialEffect(int sfxTag)
 	Server::instance->sendToAll(npw);
 }
 
+void ServerGameObject::updateClientOrderInfo(const OrderBlueprint* orderBp)
+{
+	this->updateBuildingOrderCount(orderBp);
+	this->updateCharacterMoveDestinationList(orderBp);
+}
+
 void ServerGameObject::updateBuildingOrderCount(const OrderBlueprint* orderBp)
 {
 	if (this->blueprint->bpClass != Tags::GAMEOBJCLASS_BUILDING)
@@ -933,6 +939,42 @@ void ServerGameObject::updateBuildingOrderCount(const OrderBlueprint* orderBp)
 
 	NetPacketWriter npw{ NETCLIMSG_UPDATE_BUILDING_ORDER_COUNT_MAP };
 	npw.writeValues(this->id, orderBp->bpid, count);
+	Server::instance->sendTo(this->getPlayer(), npw);
+}
+
+void ServerGameObject::updateCharacterMoveDestinationList(const OrderBlueprint* orderBp)
+{
+	if (this->blueprint->bpClass != Tags::GAMEOBJCLASS_CHARACTER)
+		return;
+
+	if (Server::instance->gameSet->orders.getString(orderBp) != "Command Move")
+		return;
+
+	NetPacketWriter npw{ NETCLIMSG_UPDATE_CHARACTER_MOVE_DESTINATION_LIST };
+	npw.writeUint32(this->id);
+
+	static const uint8_t maxCount = 10;
+	std::array<Vector3, maxCount> destinations;
+	uint8_t curCount = 0;
+
+	for (const Order& order : orderConfig.orders) {
+		if (order.blueprint == orderBp && !order.isDone()) {
+			const auto& task = *order.tasks[0];
+			if (!task.isDone()) {
+				if (curCount >= maxCount) {
+					return;
+				}
+				destinations[curCount] = task.destination;
+				curCount += 1;
+			}
+		}
+	}
+
+	npw.writeUint8(curCount);
+	for (size_t i = 0; i < curCount; ++i) {
+		npw.writeVector3(destinations[i]);
+	}
+
 	Server::instance->sendTo(this->getPlayer(), npw);
 }
 

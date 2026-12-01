@@ -81,7 +81,9 @@ struct ServerGameObject : SpecificGameObject<Server, ServerGameObject> {
 	void reportCurrentOrder(const OrderBlueprint* orderBp);
 	void attachLoopingSpecialEffect(int sfxTag, const Vector3& position);
 	void detachLoopingSpecialEffect(int sfxTag);
+	void updateClientOrderInfo(const OrderBlueprint* orderBp);
 	void updateBuildingOrderCount(const OrderBlueprint* orderBp);
+	void updateCharacterMoveDestinationList(const OrderBlueprint* orderBp);
 	void addCityRectangle(const CityRectangle& rectangle);
 	void setBuildingSpawnedUnitOrderToTarget(int orderIndex, ServerGameObject* target);
 	void setBuildingSpawnedUnitOrderToDestination(int orderIndex, Vector3 destination, Vector3 positionToFace = Vector3{ -1.0f, 0.0f, 0.0f });

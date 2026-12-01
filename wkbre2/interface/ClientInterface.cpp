@@ -1209,21 +1209,36 @@ void ClientInterface::iter()
 			}
 		}
 
-		// Selected Building's spawning destination flag
+		// Order destination flags
 		for (const auto& selectedObjectRef : selection) {
-			if (auto* selectedObject = selectedObjectRef.get(); selectedObject && selectedObject->blueprint->bpClass == Tags::GAMEOBJCLASS_BUILDING) {
-				if(selectedObject->spawnedUnitDestination.x >= 0.0f) {
-					auto& apse = attachSceneEntities.emplace_back();
-					apse.model = client->gameSet->modelCache.getModel(
+			if (auto* selectedObject = selectedObjectRef.get(); selectedObject) {
+
+				// Selected Building's spawning destination flag
+				if (selectedObject->blueprint->bpClass == Tags::GAMEOBJCLASS_BUILDING && selectedObject->spawnedUnitDestination.x >= 0.0f) {
+					auto& entity = attachSceneEntities.emplace_back();
+					entity.model = client->gameSet->modelCache.getModel(
 						"Warrior Kings Game Set\\Flags\\Land_Spawn_Rally_Point.MESH3");
-					apse.transform = Matrix::getTranslationMatrix(selectedObject->spawnedUnitDestination);
-					apse.color = selectedObject->getPlayer()->color;
-					apse.animTime = (uint32_t)(client->timeManager.currentTime * 1000.0f);
-					apse.flags = SceneEntity::SEFLAG_NOLIGHTING;
-					scene->add(&apse);
+					entity.transform = Matrix::getTranslationMatrix(selectedObject->spawnedUnitDestination);
+					entity.color = selectedObject->getPlayer()->color;
+					entity.flags = SceneEntity::SEFLAG_NOLIGHTING;
+					scene->add(&entity);
+				}
+
+				// Character move destination flags
+				if (selectedObject->blueprint->bpClass == Tags::GAMEOBJCLASS_CHARACTER) {
+					for (const auto& destination : selectedObject->characterMoveDestinationList) {
+						auto& entity = attachSceneEntities.emplace_back();
+						entity.model = client->gameSet->modelCache.getModel(
+							"Warrior Kings Game Set\\Flags\\Way_Point1.MESH3");
+						entity.transform = Matrix::getTranslationMatrix(destination);
+						entity.color = selectedObject->getPlayer()->color;
+						entity.flags = SceneEntity::SEFLAG_NOLIGHTING;
+						scene->add(&entity);
+					}
 				}
 			}
 		}
+
 
 		if (client->terrain)
 			scene->sunDirection = client->terrain->sunVector;
