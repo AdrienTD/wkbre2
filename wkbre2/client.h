@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <list>
 #include <map>
+#include <unordered_map>
 #include <vector>
 #include "common.h"
 #include "util/vecmat.h"
