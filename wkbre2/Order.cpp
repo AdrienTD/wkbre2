@@ -740,7 +740,7 @@ void SpawnTask::onUpdate()
 		if (obj->getItem(Tags::PDITEM_HIT_POINTS_OF_OBJECT_BEING_SPAWNED) >= obj->getItem(Tags::PDITEM_HIT_POINT_CAPACITY_OF_OBJECT_BEING_SPAWNED)) {
 			ServerGameObject* spawned = Server::instance->spawnObject(toSpawn, obj->getPlayer(), obj->position, Vector3(0,0,0));
 			this->isSpawned = true;
-			if (obj->spawnedUnitCommand >= 0) {
+			if (obj->spawnedUnitCommand >= 0 && spawned->orderConfig.orders.empty()) {
 				const Command* command = &Server::instance->gameSet->commands[obj->spawnedUnitCommand];
 				const auto& spawnedOfferedCommands = spawned->blueprint->offeredCommands;
 				const auto it = std::find(spawnedOfferedCommands.begin(), spawnedOfferedCommands.end(), command);
