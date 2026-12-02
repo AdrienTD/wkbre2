@@ -211,7 +211,7 @@ void QuickStartMenu::launchGame()
 		ENetHost* eclient;
 		eclient = enet_host_create(nullptr, 1, 2, 0, 0);
 		ENetAddress address;
-		enet_address_set_host(&address, "localhost");
+		enet_address_set_host(&address, joinAddress);
 		address.port = 1234;
 		ENetPeer* pserver = enet_host_connect(eclient, &address, 2, 0);
 
