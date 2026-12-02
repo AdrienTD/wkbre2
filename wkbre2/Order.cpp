@@ -564,6 +564,11 @@ void MissileTask::onUpdate()
 						SrvScriptContext ctx(Server::instance, go);
 						auto _ = ctx.change(ctx.collisionSubject, col);
 						this->blueprint->collisionTrigger.run(&ctx);
+
+						if(Server::instance->gameSet->version == 1) {
+							go->destroy();
+						}
+
 						return;
 					}
 				}
